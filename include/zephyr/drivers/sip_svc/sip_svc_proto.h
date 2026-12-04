@@ -35,6 +35,16 @@
 #define SIP_SVC_PROTO_HEADER_TRANS_ID_OFFSET 16
 #define SIP_SVC_PROTO_HEADER_TRANS_ID_MASK   0xFF
 
+#define SIP_SVC_PROTO_HEADER_FLAGS_OFFSET 24
+#define SIP_SVC_PROTO_HEADER_FLAGS_MASK   0x3FU
+
+/**
+ * @brief Request header flag indicating that the caller manages the async
+ *        command buffer lifetime, so the SiP SVC layer must not free it via
+ *        sip_svc_plat_free_async_memory().
+ */
+#define SIP_SVC_PROTO_FLAG_NO_FREE_CMD 0x1U
+
 #define SIP_SVC_PROTO_HEADER_VER_OFFSET 30
 #define SIP_SVC_PROTO_HEADER_VER_MASK	0x3
 
@@ -54,6 +64,17 @@
 	(header) &= ~(SIP_SVC_PROTO_HEADER_TRANS_ID_MASK << SIP_SVC_PROTO_HEADER_TRANS_ID_OFFSET); \
 	(header) |= (((trans_id)&SIP_SVC_PROTO_HEADER_TRANS_ID_MASK)                               \
 		     << SIP_SVC_PROTO_HEADER_TRANS_ID_OFFSET);
+
+#define SIP_SVC_PROTO_HEADER_GET_FLAGS(header)                                                     \
+	(((header) >> SIP_SVC_PROTO_HEADER_FLAGS_OFFSET) & SIP_SVC_PROTO_HEADER_FLAGS_MASK)
+
+#define SIP_SVC_PROTO_HEADER_SET_FLAGS(header, flags)                                              \
+	do {                                                                                       \
+		(header) &= ~(SIP_SVC_PROTO_HEADER_FLAGS_MASK                                      \
+			      << SIP_SVC_PROTO_HEADER_FLAGS_OFFSET);                               \
+		(header) |= (((flags) & SIP_SVC_PROTO_HEADER_FLAGS_MASK)                           \
+			     << SIP_SVC_PROTO_HEADER_FLAGS_OFFSET);                                \
+	} while (0)
 
 /** @brief Arm SiP services command code in request header
  *
@@ -108,7 +129,7 @@
  * request header
  *     - bits [15: 0] Arm SiP services command code
  *     - bits [23:16] Transaction ID (Filled in by sip_svc service)
- *     - bits [29:24] Unused. Reserved.
+ *     - bits [29:24] Protocol flags (e.g. SIP_SVC_PROTO_FLAG_NO_FREE_CMD)
  *     - bits [31:30] Arm SiP services communication protocol version
  *
  * a0 - a7
